@@ -11,7 +11,7 @@ defmodule EXW.Controller do
 
   @impl true
   def init(_init_state) do
-    log(:debug, "starting")
+    log(:debug, "initiating")
 
     api_key = EXW.read_api_key()
     log(:info, "openweathermap API key read")
@@ -26,11 +26,7 @@ defmodule EXW.Controller do
       last_update: DateTime.utc_now()
     }
 
-    send(:storage, {:fetch_data, locations, api_key})
-    send(:display, :display)
-    send(:http_server, :update)
-
-    send(self(), :sleep)
+    send(self(), :update)
 
     log(:debug, "FINISHED INIT")
     {:ok, state}
@@ -40,15 +36,23 @@ defmodule EXW.Controller do
   def handle_info(:update, state) do
     log(:info, "UPDATE STARTED")
 
-    send(:storage, {:fetch_data, state.locations, state.api_key})
-    send(:display, :display)
-    send(:http_server, :update)
+	case GenServer.call(:storage, {:fetch_data, state.locations, state.api_key}) do
+		{:ok, response} ->
+			log(:info, "storage fetch data completed with #{response}")
+			send(:display, {:display, :weather})
+			send(:http_server, :update)
 
-    state = Map.put(state, :last_update, DateTime.utc_now())
+			updated_state = Map.put(state, :last_update, DateTime.utc_now())
 
-    send(self(), :sleep)
-    log(:info, "UPDATE FINISHED")
-    {:noreply, state}
+			send(self(), :sleep)
+			log(:info, "UPDATE FINISHED")
+			{:noreply, updated_state}
+		{:error, reason} ->
+			log(:error, "UPDATE FAILED: storage fetch data failed, because #{reason}")
+			#TODO display error message on screen
+			send(:display, {:display, :message, "storage fetch data failed: #{reason}"})
+			{:noreply, state}
+	end
   end
 
   def handle_info(:sleep, state) do

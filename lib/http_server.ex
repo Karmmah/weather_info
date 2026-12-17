@@ -11,7 +11,7 @@ defmodule EXW.HTTPServer do
 
   @impl true
   def init(_args) do
-    log(:info, "starting")
+    log(:info, "initiating")
 
     port =
       Port.open(

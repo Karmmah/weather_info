@@ -7,14 +7,13 @@ import epd2in13_V2
 
 epd_width, epd_height, = 250, 122
 
-fontdir = os.getcwd()+"/lib"
+fontdir = os.getcwd() + "/lib"
 small_font = ImageFont.truetype(os.path.join(fontdir, 'Font.ttc'), 9)
 text_font = ImageFont.truetype(os.path.join(fontdir, 'Font.ttc'), 20)
 large_font = ImageFont.truetype(os.path.join(fontdir, 'Font.ttc'), 42)
 
 
-#def get_image(data):
-def get_image(epd_width, epd_height, location, current, forecast):
+def gen_weather_overview(epd_width, epd_height, location, current, forecast):
     image = Image.new('1',(epd_width,epd_height),255)
     draw = ImageDraw.Draw(image)
 
@@ -60,12 +59,11 @@ def get_image(epd_width, epd_height, location, current, forecast):
 
 
 def draw_windgauge(draw, center, radius, wind_spd, angle):
-    print(f"wind angle deg: {angle}", flush=True) #debug
+    print(f"[DEBUG] wind angle deg: {angle}", flush=True) #debug
     line_thickness = 16
     radius = radius-line_thickness/2
     angle = angle/180*math.pi # sin and cos need radian
-    print(f"wind angle rad: {angle}", flush=True) #debug
-    #wind_spd_str = str(wind_spd)
+    print(f"[DEBUG] wind angle rad: {angle}", flush=True) #debug
     wind_spd_str = str(round((wind_spd/0.836)**(2/3))) # m/s > beaufort scale conversion
     (left, top, right, bottom) = draw.textbbox((0,0), wind_spd_str, font=text_font)
     w, h = right - left, top - bottom # label text width and height
@@ -73,14 +71,6 @@ def draw_windgauge(draw, center, radius, wind_spd, angle):
     # https://en.wikipedia.org/wiki/Wind_direction
     # 0 when wind blows from north, 90 when from east
     angle = angle + math.pi
-    ## round version with lines
-    #draw.ellipse((center[0]-radius, center[1]-radius, center[0]+radius, center[1]+radius), width=2)
-    #draw.line([center, (center[0]+radius*math.cos(angle), center[1]-radius*math.sin(angle))],  width=3)
-    #draw.line([center, (center[0]+radius*math.cos(angle-0.8*math.pi), center[1]-radius*math.sin(angle-0.8*math.pi))],  width=3)
-    #draw.line([center, (center[0]+radius*math.cos(angle+0.8*math.pi), center[1]-radius*math.sin(angle+0.8*math.pi))],  width=3)
-    #draw.ellipse((center[0]-radius/2, center[1]-radius/2, center[0]+radius/2, center[1]+radius/2), fill=0)
-    #draw.text((center[0]-w/2+0, center[1]+h*0.83), text=wind_spd_str, font=text_font, fill=1, align='center')
-    # arrow version
     points = [
         (center[0]+radius*1.1*math.sin(angle), center[1]-radius*1.1*math.cos(angle)),
         (center[0]+radius*0.8*math.sin(angle-0.8*math.pi), center[1]-radius*0.8*math.cos(angle-0.8*math.pi)),
@@ -168,6 +158,19 @@ def draw_graphical_forecast(epd_width, epd_height, draw, forecast):
     draw.text((forecast_x0+forecast_width, 0), text=end_label, anchor='rt')
 
 
+def gen_message(epd_width, epd_height, msg):
+    image = Image.new('1',(epd_width,epd_height),255)
+    draw = ImageDraw.Draw(image)
+
+    msg = msg.strip()
+    draw.line([(0,0),(epd_width,epd_height)]) #debug
+    draw.line([(0,epd_height),(epd_width,0)]) #debug
+    print(f"generating screen for message {msg}")
+    draw.text((0,0), text=msg, font=text_font)
+
+    return image
+
+
 def main():
     print("STARTING", flush=True)
 
@@ -185,24 +188,33 @@ def main():
         current_data, forecast_data = [], []
         try:
             data = json.loads(line)
-            assert data["command"] == "display"
-            current_data = data["current"]
-            forecast_data = data["forecast"]
-            print(f"RECIEVED: command: {data["command"]}, current: keys:{current_data[0].keys()}, forecast: len:{len(forecast_data[0]['forecast'])} keys:{forecast_data[0]['forecast'][0].keys()}", flush=True)
+            cmd = data["command"]
+            sub_cmd = data["sub_command"]
+            assert cmd == "display"
+            if sub_cmd == "weather":
+                current_data = data["current"]
+                forecast_data = data["forecast"]
+                print(f"RECIEVED: command: {cmd}, current: keys:{current_data[0].keys()}, forecast: len:{len(forecast_data[0]['forecast'])} keys:{forecast_data[0]['forecast'][0].keys()}", flush=True)
+
+                epd.init(epd.FULL_UPDATE)
+                image = gen_weather_overview(
+                    epd_width, epd_height,
+                    current_data[0]["location"], current_data[0], forecast_data[0]["forecast"]
+                )
+                epd.display(epd.getbuffer(image))
+                image.save("screen.png", "PNG")
+            elif sub_cmd == "message":
+                epd.init(epd.FULL_UPDATE)
+                img = gen_message(epd_width, epd_height, data["text"])
+                epd.display(epd.getbuffer(img))
+                image.save("screen.png", "PNG")
+            else:
+                raise Exception(f"unknown command {cmd}")
         except:
             print("ERROR: received invalid json data: {line}", flush=True)
             continue
 
-        epd.init(epd.FULL_UPDATE)
-
-        image = get_image(
-            epd_width, epd_height,
-            current_data[0]["location"], current_data[0], forecast_data[0]["forecast"]
-        )
-        epd.display(epd.getbuffer(image))
-        image.save("graphicalForecast.png", "PNG")
-
-        epd.sleep() #set epaper display to sleep mode
+        epd.sleep() # set epaper display to sleep mode
         print("SUCCESS", flush=True)
 
     epd2in13_V2.epdconfig.module_exit()

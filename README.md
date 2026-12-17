@@ -38,6 +38,12 @@ be found at <https://hexdocs.pm/weather_info>.
 - 
 - set up venv (python3 -m venv venv; . venv/bin/activate)
 - install python modules (pip install: spidev, pillow, gpiod, RPi.GPIO, numpy)
+
+addgroup -S gpio
+doas addgroup -S gpio
+chgrp gpio /dev/gpiomem
+doas chgrp gpio /dev/gpiomem
+doas chmod 660 /dev/gpiomem
 - run iex -S mix as root (enter su, needed to be able to acces gpio pins; apparently not needed only on raspberry os)
 
 

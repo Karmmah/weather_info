@@ -13,7 +13,7 @@ defmodule EXW.Storage do
 
   @impl true
   def init(_init_state) do
-    log(:debug, "starting")
+    log(:debug, "initiating")
 
     state = %{
       current_data: [],
@@ -21,6 +21,25 @@ defmodule EXW.Storage do
     }
 
     {:ok, state}
+  end
+
+  @impl true
+  def handle_call(:get_data, _from, state) do
+    {:reply, {state.current_data, state.forecast_data}, state}
+  end
+
+  def handle_call({:fetch_data, locations, api_key}, _from, state) do
+    log(:info, "fetching weather data for locations #{inspect(locations)}")
+  	case get_weather_data(locations, api_key) do
+		{:ok, {current_data, forecast_data}} ->
+			new_state =
+			  state
+			  |> Map.put(:current_data, current_data)
+			  |> Map.put(:forecast_data, forecast_data)
+			{:reply, {:ok, "success"}, new_state}
+		{:error, reason} ->
+			{:reply, {:error, "storage get weather data failed, because #{reason}"}, state}
+	end
   end
 
   @impl true
@@ -63,42 +82,44 @@ defmodule EXW.Storage do
     {:noreply, state}
   end
 
-  def handle_info({:fetch_data, locations, api_key}, state) do
-    log(:info, "fetching weather data for all locations")
-    {current_data, forecast_data} = get_weather_data(locations, api_key)
+  ## TODO remove when call version is implemented
+  #def handle_info({:fetch_data, locations, api_key}, state) do
+  #  log(:info, "fetching weather data for all locations")
+  #  {current_data, forecast_data} = get_weather_data(locations, api_key)
 
-    state =
-      state
-      |> Map.put(:current_data, current_data)
-      |> Map.put(:forecast_data, forecast_data)
+  #  state =
+  #    state
+  #    |> Map.put(:current_data, current_data)
+  #    |> Map.put(:forecast_data, forecast_data)
 
-    {:noreply, state}
-  end
+  #  {:noreply, state}
+  #end
 
   def handle_info(other, state) do
     log(:error, "unknown command given: #{inspect(other)}")
     {:noreply, state}
   end
 
-  @impl true
-  # TODO remove this?
-  def handle_call(:get_data, _from, state) do
-    {:reply, {state.current_data, state.forecast_data}, state}
-  end
-
   def get_weather_data(locations, api_key) do
     # async so current and forecast data can be fetched simultaneously
-    current_task =
+    get_current_task =
       Task.Supervisor.async_nolink(EXW.OWM_Supervisor, fn ->
         EXW.Storage.get_current_weather_data(locations, api_key)
       end)
 
-    forecast_task =
+    get_forecast_task =
       Task.Supervisor.async_nolink(EXW.OWM_Supervisor, fn ->
         EXW.Storage.get_forecast_weather_data(locations, api_key)
       end)
 
-    {Task.await(current_task, 5000), Task.await(forecast_task, 5000)}
+    try do
+		#{Task.await(get_current_task, 5000), Task.await(get_forecast_task, 5000)}
+		with curr_task_res <- Task.await(get_current_task, 5000),
+			forec_task_res <- Task.await(get_forecast_task, 5000),
+			do: {:ok, {curr_task_res, forec_task_res}}
+	rescue
+		e -> {:error, e}
+	end
   end
 
   def get_current_weather_data(locations, api_key) do
@@ -114,6 +135,10 @@ defmodule EXW.Storage do
       case Task.await(task, 5000) do
         {:ok, result} ->
           [result | acc]
+
+		{:error, reason} ->
+            log(:error, "Task failed #{inspect(reason)}")
+			acc
 
         {:exit, reason} ->
           log(:error, "Task failed #{inspect(reason)}")
@@ -137,7 +162,9 @@ defmodule EXW.Storage do
       case Task.await(task, 5000) do
         {:ok, result} ->
           [result | acc]
-
+		{:error, reason} ->
+            log(:error, "Task failed #{inspect(reason)}")
+			acc
         {:exit, reason} ->
           log(:error, "Task failed #{inspect(reason)}")
           acc
