@@ -19,13 +19,14 @@ defmodule EXW do
   # impl: this function is a callback
   @impl true
   def start(_type, _args) do
-	IO.puts """
-	┌─────────────────────────┐
-	│ Weather Info by Karmmah │
-	│ on Raspberry Pi Zero    │
-	│ using Elixir            │
-	└─────────────────────────┘
-	"""
+    IO.puts("""
+    ┌─────────────────────────┐
+    │ Weather Info by Karmmah │
+    │ on Raspberry Pi Zero    │
+    │ using Elixir            │
+    └─────────────────────────┘
+    """)
+
     log(:info, "STARTING")
     # possible levels: :debug, :info, :warning, :error
     Logger.configure(level: :debug)

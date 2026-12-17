@@ -30,16 +30,19 @@ defmodule EXW.Storage do
 
   def handle_call({:fetch_data, locations, api_key}, _from, state) do
     log(:info, "fetching weather data for locations #{inspect(locations)}")
-  	case get_weather_data(locations, api_key) do
-		{:ok, {current_data, forecast_data}} ->
-			new_state =
-			  state
-			  |> Map.put(:current_data, current_data)
-			  |> Map.put(:forecast_data, forecast_data)
-			{:reply, {:ok, "success"}, new_state}
-		{:error, reason} ->
-			{:reply, {:error, "storage get weather data failed, because #{reason}"}, state}
-	end
+
+    case get_weather_data(locations, api_key) do
+      {:ok, {current_data, forecast_data}} ->
+        new_state =
+          state
+          |> Map.put(:current_data, current_data)
+          |> Map.put(:forecast_data, forecast_data)
+
+        {:reply, {:ok, "success"}, new_state}
+
+      {:error, reason} ->
+        {:reply, {:error, "storage get weather data failed, because #{reason}"}, state}
+    end
   end
 
   @impl true
@@ -83,7 +86,7 @@ defmodule EXW.Storage do
   end
 
   ## TODO remove when call version is implemented
-  #def handle_info({:fetch_data, locations, api_key}, state) do
+  # def handle_info({:fetch_data, locations, api_key}, state) do
   #  log(:info, "fetching weather data for all locations")
   #  {current_data, forecast_data} = get_weather_data(locations, api_key)
 
@@ -93,7 +96,7 @@ defmodule EXW.Storage do
   #    |> Map.put(:forecast_data, forecast_data)
 
   #  {:noreply, state}
-  #end
+  # end
 
   def handle_info(other, state) do
     log(:error, "unknown command given: #{inspect(other)}")
@@ -113,13 +116,13 @@ defmodule EXW.Storage do
       end)
 
     try do
-		#{Task.await(get_current_task, 5000), Task.await(get_forecast_task, 5000)}
-		with curr_task_res <- Task.await(get_current_task, 5000),
-			forec_task_res <- Task.await(get_forecast_task, 5000),
-			do: {:ok, {curr_task_res, forec_task_res}}
-	rescue
-		e -> {:error, e}
-	end
+      # {Task.await(get_current_task, 5000), Task.await(get_forecast_task, 5000)}
+      with curr_task_res <- Task.await(get_current_task, 5000),
+           forec_task_res <- Task.await(get_forecast_task, 5000),
+           do: {:ok, {curr_task_res, forec_task_res}}
+    rescue
+      e -> {:error, e}
+    end
   end
 
   def get_current_weather_data(locations, api_key) do
@@ -136,9 +139,9 @@ defmodule EXW.Storage do
         {:ok, result} ->
           [result | acc]
 
-		{:error, reason} ->
-            log(:error, "Task failed #{inspect(reason)}")
-			acc
+        {:error, reason} ->
+          log(:error, "Task failed #{inspect(reason)}")
+          acc
 
         {:exit, reason} ->
           log(:error, "Task failed #{inspect(reason)}")
@@ -162,9 +165,11 @@ defmodule EXW.Storage do
       case Task.await(task, 5000) do
         {:ok, result} ->
           [result | acc]
-		{:error, reason} ->
-            log(:error, "Task failed #{inspect(reason)}")
-			acc
+
+        {:error, reason} ->
+          log(:error, "Task failed #{inspect(reason)}")
+          acc
+
         {:exit, reason} ->
           log(:error, "Task failed #{inspect(reason)}")
           acc

@@ -22,14 +22,14 @@ defmodule EXW.Display do
   end
 
   def open_port() do
-      # Port.open({:spawn, "python3 lib/epd.py"}, [
-      Port.open({:spawn, "uv-venv/bin/python lib/epd.py"}, [
-        # Port.open({:spawn, "uv-venv2/bin/python lib/epd.py"}, [
-        :binary,
-        :exit_status,
-        :use_stdio,
-        :stderr_to_stdout
-      ])
+    # Port.open({:spawn, "python3 lib/epd.py"}, [
+    Port.open({:spawn, "uv-venv/bin/python lib/epd.py"}, [
+      # Port.open({:spawn, "uv-venv2/bin/python lib/epd.py"}, [
+      :binary,
+      :exit_status,
+      :use_stdio,
+      :stderr_to_stdout
+    ])
   end
 
   @impl true
@@ -41,7 +41,8 @@ defmodule EXW.Display do
 
   @impl true
   def handle_info(:restart, port) do
-  	log(:info, "terminating current epd.py")
+    log(:info, "terminating current epd.py")
+
     try do
       Port.command(port, "terminate\n")
 
@@ -54,7 +55,7 @@ defmodule EXW.Display do
       err -> log(:error, "port error: #{inspect(err)}")
     end
 
-	log(:info, "starting new epd.py")
+    log(:info, "starting new epd.py")
     port = open_port()
 
     send(self(), {:display, :weather})
@@ -85,15 +86,17 @@ defmodule EXW.Display do
   end
 
   def handle_info({:display, :message, text}, port) do
-  	log(:info, "sending message to epd.py")
-	data =
-		Jason.encode!(%{
-			command: :display,
-			sub_command: :message,
-			text: text
-		}) <> "\n"
-	Port.command(port, data)
-	{:noreply, port}
+    log(:info, "sending message to epd.py")
+
+    data =
+      Jason.encode!(%{
+        command: :display,
+        sub_command: :message,
+        text: text
+      }) <> "\n"
+
+    Port.command(port, data)
+    {:noreply, port}
   end
 
   def handle_info({_from_port, {:data, data}}, port) do

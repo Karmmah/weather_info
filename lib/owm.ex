@@ -12,8 +12,8 @@ defmodule EXW.OWM do
   """
   def get_locations!(api_key) do
     # TODO:
-	# - load config in exw so also things other than locations can be extracted at the same time
-	# - create function to reload config
+    # - load config in exw so also things other than locations can be extracted at the same time
+    # - create function to reload config
     # - store fetched coordinates (in config?)
     # - fetch only if coordinates are not already stored
 
@@ -51,7 +51,7 @@ defmodule EXW.OWM do
     log(:info, "fetching current weather data for #{name}")
 
     case Req.get(url) do
-      #{:ok, raw_data} ->
+      # {:ok, raw_data} ->
       #  log(:info, "received current weather data for #{name} (status #{raw_data.status})")
       #  data = raw_data.body
       {:ok, %{status: status, body: data}} ->
@@ -79,7 +79,8 @@ defmodule EXW.OWM do
 
         {:ok, res}
 
-	  {:ok, response} -> log(:warning, "abnormal OWM API response: #{response}")
+      {:ok, response} ->
+        log(:warning, "abnormal OWM API response: #{response}")
 
       {:error, reason} ->
         {:error, "failed to fetch current weather data, because: #{reason}"}
@@ -93,7 +94,7 @@ defmodule EXW.OWM do
     log(:info, "fetching forecast weather data for #{name}")
 
     case Req.get(url) do
-      #{:ok, raw_data} ->
+      # {:ok, raw_data} ->
       #  log(:info, "received forecast weather data for #{name} (status #{raw_data.status})")
       #  data = raw_data.body
       {:ok, %{status: status, body: data}} ->
@@ -120,7 +121,8 @@ defmodule EXW.OWM do
 
         {:ok, res}
 
-	  {:ok, response} -> log(:warning, "abnormal OWM API response: #{response}")
+      {:ok, response} ->
+        log(:warning, "abnormal OWM API response: #{response}")
 
       {:error, reason} ->
         {:error, "failed to fetch forecast weather data, because: #{reason}"}
