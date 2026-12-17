@@ -163,9 +163,12 @@ def gen_message(epd_width, epd_height, msg):
     draw = ImageDraw.Draw(image)
 
     msg = msg.strip()
-    draw.line([(0,0),(epd_width,epd_height)]) #debug
-    draw.line([(0,epd_height),(epd_width,0)]) #debug
-    print(f"generating screen for message {msg}")
+    print(f"generating screen for message '{msg}'", flush=True)
+    draw.line([(0,0),(epd_width,epd_height)], width=3) #debug
+    draw.line([(0,epd_height),(epd_width,0)], width=3) #debug
+    draw.rectangle([(epd_width/4,epd_height/4), (epd_width*3/4, epd_height*3/4)], fill="white")
+    draw.rectangle([(epd_width/4,epd_height/4), (epd_width*3/4, epd_height*3/4)], width=3)
+    draw.text((epd_width/4,epd_height/4), text="test", font=text_font)
     draw.text((0,0), text=msg, font=text_font)
 
     return image
@@ -189,29 +192,27 @@ def main():
         try:
             data = json.loads(line)
             cmd = data["command"]
-            sub_cmd = data["sub_command"]
-            assert cmd == "display"
-            if sub_cmd == "weather":
+            if cmd == "weather":
                 current_data = data["current"]
                 forecast_data = data["forecast"]
                 print(f"RECIEVED: command: {cmd}, current: keys:{current_data[0].keys()}, forecast: len:{len(forecast_data[0]['forecast'])} keys:{forecast_data[0]['forecast'][0].keys()}", flush=True)
 
                 epd.init(epd.FULL_UPDATE)
-                image = gen_weather_overview(
+                img = gen_weather_overview(
                     epd_width, epd_height,
                     current_data[0]["location"], current_data[0], forecast_data[0]["forecast"]
                 )
-                epd.display(epd.getbuffer(image))
-                image.save("screen.png", "PNG")
-            elif sub_cmd == "message":
+                epd.display(epd.getbuffer(img))
+                img.save("screen.png", "PNG")
+            elif cmd == "message":
                 epd.init(epd.FULL_UPDATE)
                 img = gen_message(epd_width, epd_height, data["text"])
                 epd.display(epd.getbuffer(img))
-                image.save("screen.png", "PNG")
+                img.save("screen.png", "PNG")
             else:
                 raise Exception(f"unknown command {cmd}")
-        except:
-            print("ERROR: received invalid json data: {line}", flush=True)
+        except Exception as e:
+            print(f"ERROR: failed to generate screen from line: {line} error: {e}", flush=True)
             continue
 
         epd.sleep() # set epaper display to sleep mode

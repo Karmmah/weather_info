@@ -70,6 +70,7 @@ defmodule EXW.Controller do
       case rem_time do
         rt when rem_time < 60 ->
           send(self(), :update)
+		  send(:display, {:display, :message, "update imminent"}) #testing
           rt + 1
 
         rt ->

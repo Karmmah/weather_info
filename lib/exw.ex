@@ -33,7 +33,6 @@ defmodule EXW do
     log(:debug, "Mix env: #{Mix.env()}")
 
     children = [
-      # ]
       {Registry, name: EXW, keys: :unique},
       %{id: :storage, start: {EXW.Storage, :start_link, [[name: :storage]]}},
       %{id: :display, start: {EXW.Display, :start_link, [[name: :display]]}},

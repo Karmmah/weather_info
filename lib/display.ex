@@ -1,9 +1,6 @@
 defmodule EXW.Display do
   use GenServer
 
-  # TODO:
-  # - create system to display error messages on the display
-
   defp log(level, msg) do
     EXW.log_msg(level, "[#{__MODULE__}] " <> msg)
   end
@@ -68,15 +65,14 @@ defmodule EXW.Display do
     {:stop, :port_terminated, port}
   end
 
-  def handle_info({:display, :weather}, port) do
+  def handle_info(:weather, port) do
     {current_data, forecast_data} = GenServer.call(:storage, :get_data)
 
     log(:info, "sending weather data to epd.py")
 
     data =
       Jason.encode!(%{
-        command: :display,
-        sub_command: :weather,
+        command: :weather,
         current: current_data,
         forecast: forecast_data
       }) <> "\n"
@@ -85,13 +81,12 @@ defmodule EXW.Display do
     {:noreply, port}
   end
 
-  def handle_info({:display, :message, text}, port) do
+  def handle_info({:message, text}, port) do
     log(:info, "sending message to epd.py")
 
     data =
       Jason.encode!(%{
-        command: :display,
-        sub_command: :message,
+        command: :message,
         text: text
       }) <> "\n"
 

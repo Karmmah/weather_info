@@ -14,13 +14,7 @@ defmodule EXW.Storage do
   @impl true
   def init(_init_state) do
     log(:debug, "initiating")
-
-    state = %{
-      current_data: [],
-      forecast_data: []
-    }
-
-    {:ok, state}
+    {:ok, %{current_data: [], forecast_data: []}}
   end
 
   @impl true
@@ -50,25 +44,18 @@ defmodule EXW.Storage do
     log(:info, "updating current data with #{inspect(new_current_data)}")
 
     if state.current_data != [] do
-      content =
-        state.current_data
-        # |> Jason.encode_to_iodata!()
-        |> Jason.encode!()
+      content = Jason.encode!(state.current_data)
 
       log(:debug, "saving current content #{inspect(content)}")
       File.write!("exw_log.jsonl", content <> "\n", [:append])
-      # File.write!("exw_log.jsonl", content, [:append])
-      # File.write!("exw_log.jsonl", "\n", [:append])
     end
 
-    state = Map.put(state, :current_data, new_current_data)
     log(:debug, "finished")
-    {:noreply, state}
+    {:noreply, Map.put(state, :current_data, new_current_data)}
   end
 
   def handle_info({:update_forecast, new_forecast_data}, state) do
     log(:info, "updating forecast data with #{inspect(new_forecast_data)}")
-    # log(:info, "updating forecast data #{inspect(new_forecast_data)}")
 
     # save the forecast to disk once per day
     if state.forecast_data != [] and DateTime.utc_now().hour == 0 do
@@ -80,23 +67,9 @@ defmodule EXW.Storage do
       File.write!("exw_log.jsonl", content <> "\n", [:append])
     end
 
-    state = Map.put(state, :forecast_data, new_forecast_data)
     log(:debug, "finished")
-    {:noreply, state}
+    {:noreply, Map.put(state, :forecast_data, new_forecast_data)}
   end
-
-  ## TODO remove when call version is implemented
-  # def handle_info({:fetch_data, locations, api_key}, state) do
-  #  log(:info, "fetching weather data for all locations")
-  #  {current_data, forecast_data} = get_weather_data(locations, api_key)
-
-  #  state =
-  #    state
-  #    |> Map.put(:current_data, current_data)
-  #    |> Map.put(:forecast_data, forecast_data)
-
-  #  {:noreply, state}
-  # end
 
   def handle_info(other, state) do
     log(:error, "unknown command given: #{inspect(other)}")
@@ -116,7 +89,6 @@ defmodule EXW.Storage do
       end)
 
     try do
-      # {Task.await(get_current_task, 5000), Task.await(get_forecast_task, 5000)}
       with curr_task_res <- Task.await(get_current_task, 5000),
            forec_task_res <- Task.await(get_forecast_task, 5000),
            do: {:ok, {curr_task_res, forec_task_res}}
@@ -177,7 +149,7 @@ defmodule EXW.Storage do
     end)
   end
 
-  # terminate is called when the process is stopped externally
+  # terminate is called when the process is stopped externally, contains clean up code
   # def terminate(_reason, state) do
   # end
 end
