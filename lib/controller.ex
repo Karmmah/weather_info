@@ -1,9 +1,7 @@
 defmodule EXW.Controller do
   use GenServer
 
-  defp log(level, msg) do
-    EXW.log_msg(level, "[#{__MODULE__}] " <> msg)
-  end
+  defp log(level, msg), do: EXW.log_msg(level, "[#{__MODULE__}] " <> msg)
 
   def start_link(opts) do
     GenServer.start_link(__MODULE__, [], opts)
@@ -39,7 +37,7 @@ defmodule EXW.Controller do
     case GenServer.call(:storage, {:fetch_data, state.locations, state.api_key}) do
       {:ok, response} ->
         log(:info, "storage fetch data completed with #{response}")
-        send(:display, {:display, :weather})
+        send(:display, :weather)
         send(:http_server, :update)
 
         updated_state = Map.put(state, :last_update, DateTime.utc_now())
@@ -51,7 +49,7 @@ defmodule EXW.Controller do
       {:error, reason} ->
         log(:error, "UPDATE FAILED: storage fetch data failed, because #{reason}")
         # TODO display error message on screen
-        send(:display, {:display, :message, "storage fetch data failed: #{reason}"})
+        send(:display, {:message, "storage fetch data failed: #{reason}"})
         {:noreply, state}
     end
   end
@@ -70,7 +68,7 @@ defmodule EXW.Controller do
       case rem_time do
         rt when rem_time < 60 ->
           send(self(), :update)
-		  send(:display, {:display, :message, "update imminent"}) #testing
+          send(:display, {:message, "test: update imminent"})
           rt + 1
 
         rt ->

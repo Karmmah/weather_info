@@ -1,11 +1,9 @@
 defmodule EXW.OWM do
   use Task
-  require Logger
+
   require Req
 
-  defp log(level, msg) do
-    EXW.log_msg(level, "[#{__MODULE__}] " <> msg)
-  end
+  defp log(level, msg), do: EXW.log_msg(level, "[#{__MODULE__}] " <> msg)
 
   @doc """
   	return locations with corresponding coordinates

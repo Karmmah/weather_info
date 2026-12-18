@@ -14,7 +14,7 @@ large_font = ImageFont.truetype(os.path.join(fontdir, 'Font.ttc'), 42)
 
 
 def gen_weather_overview(epd_width, epd_height, location, current, forecast):
-    image = Image.new('1',(epd_width,epd_height),255)
+    image = Image.new('1', (epd_width,epd_height), 255)
     draw = ImageDraw.Draw(image)
 
     # add town and time info 
@@ -159,17 +159,17 @@ def draw_graphical_forecast(epd_width, epd_height, draw, forecast):
 
 
 def gen_message(epd_width, epd_height, msg):
-    image = Image.new('1',(epd_width,epd_height),255)
+    image = Image.new('1', (epd_width,epd_height), 255)
     draw = ImageDraw.Draw(image)
 
     msg = msg.strip()
     print(f"generating screen for message '{msg}'", flush=True)
-    draw.line([(0,0),(epd_width,epd_height)], width=3) #debug
-    draw.line([(0,epd_height),(epd_width,0)], width=3) #debug
-    draw.rectangle([(epd_width/4,epd_height/4), (epd_width*3/4, epd_height*3/4)], fill="white")
-    draw.rectangle([(epd_width/4,epd_height/4), (epd_width*3/4, epd_height*3/4)], width=3)
-    draw.text((epd_width/4,epd_height/4), text="test", font=text_font)
-    draw.text((0,0), text=msg, font=text_font)
+    #draw.line([(0,0),(epd_width,epd_height)], width=3) #debug
+    #draw.line([(0,epd_height),(epd_width,0)], width=3) #debug
+    offset = 10 # px
+    draw.rectangle([(offset,offset), (epd_width-offset, epd_height-offset)], fill="white")
+    draw.rectangle([(offset,offset), (epd_width-offset, epd_height-offset)], width=3)
+    draw.text((offset+5,offset+3), text=msg, font=text_font)
 
     return image
 

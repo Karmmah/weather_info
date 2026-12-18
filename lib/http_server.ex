@@ -1,9 +1,7 @@
 defmodule EXW.HTTPServer do
   use GenServer
 
-  defp log(level, msg) do
-    EXW.log_msg(level, "[#{__MODULE__}] " <> msg)
-  end
+  defp log(level, msg), do: EXW.log_msg(level, "[#{__MODULE__}] " <> msg)
 
   def start_link(opts) do
     GenServer.start_link(__MODULE__, [], opts)

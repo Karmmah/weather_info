@@ -29,7 +29,7 @@ defmodule EXW do
 
     log(:info, "STARTING")
     # possible levels: :debug, :info, :warning, :error
-    Logger.configure(level: :debug)
+    Logger.configure(level: :info)
     log(:debug, "Mix env: #{Mix.env()}")
 
     children = [
@@ -49,6 +49,8 @@ defmodule EXW do
     # Process.sleep(:infinity)
   end
 
+  defp log(level, msg), do: log_msg(level, "[#{__MODULE__}] " <> msg)
+
   def log_msg(level, msg) do
     case level do
       :info -> Logger.info(msg)
@@ -57,10 +59,6 @@ defmodule EXW do
       :error -> Logger.error(msg)
       _ -> :ok
     end
-  end
-
-  defp log(level, msg) do
-    log_msg(level, "[#{__MODULE__}] " <> msg)
   end
 
   def read_api_key() do

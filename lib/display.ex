@@ -1,9 +1,7 @@
 defmodule EXW.Display do
   use GenServer
 
-  defp log(level, msg) do
-    EXW.log_msg(level, "[#{__MODULE__}] " <> msg)
-  end
+  defp log(level, msg), do: EXW.log_msg(level, "[#{__MODULE__}] " <> msg)
 
   def start_link(opts) do
     GenServer.start_link(__MODULE__, [], opts)
@@ -55,7 +53,7 @@ defmodule EXW.Display do
     log(:info, "starting new epd.py")
     port = open_port()
 
-    send(self(), {:display, :weather})
+    send(self(), :weather)
 
     {:noreply, port}
   end
